@@ -1,0 +1,128 @@
+{
+	"pages": [
+		{
+			"path": "pages/index/index",
+			"style": {
+				"navigationBarTitleText": "首页",
+				"enablePullDownRefresh": true
+			}
+		},
+		{
+			"path": "pages/contacts/contacts",
+			"style": {
+				"navigationBarTitleText": "通讯录",
+				"enablePullDownRefresh": true
+			}
+		},
+		{
+			"path": "pages/profile/profile",
+			"style": {
+				"navigationBarTitleText": "我的"
+			}
+		},
+		{
+			"path": "pages/login/login",
+			"style": {
+				"navigationBarTitleText": "登录"
+			}
+		},
+		{
+			"path": "pages/employee/detail",
+			"style": {
+				"navigationBarTitleText": "员工详情"
+			}
+		},
+		{
+			"path": "pages/apps/index",
+			"style": {
+				"navigationBarTitleText": "更多应用"
+			}
+		},
+		{
+			"path": "pages/workbench/attendance",
+			"style": {
+				"navigationBarTitleText": "打卡"
+			}
+		},
+		{
+			"path": "pages/workbench/approval",
+			"style": {
+				"navigationBarTitleText": "OA审批"
+			}
+		},
+		{
+			"path": "pages/workbench/expense",
+			"style": {
+				"navigationBarTitleText": "报销"
+			}
+		},
+		{
+			"path": "pages/workbench/project",
+			"style": {
+				"navigationBarTitleText": "项目"
+			}
+		},
+		{
+			"path": "pages/workbench/travel",
+			"style": {
+				"navigationBarTitleText": "出差"
+			}
+		},
+		{
+			"path": "pages/workbench/salary",
+			"style": {
+				"navigationBarTitleText": "智能工资条"
+			}
+		},
+		{
+			"path": "pages/workbench/notice",
+			"style": {
+				"navigationBarTitleText": "公告"
+			}
+		},
+		{
+			"path": "pages/workbench/placeholder",
+			"style": {
+				"navigationBarTitleText": "应用页面"
+			}
+		}
+	],
+	"tabBar": {
+		"color": "#7E8BA3",
+		"selectedColor": "#1F4F8F",
+		"backgroundColor": "#FFFFFF",
+		"borderStyle": "black",
+		"list": [
+			{
+				"pagePath": "pages/index/index",
+				"text": "首页",
+				"iconPath": "static/tabbar/home.png",
+				"selectedIconPath": "static/tabbar/home-active.png"
+			},
+			{
+				"pagePath": "pages/contacts/contacts",
+				"text": "通讯录",
+				"iconPath": "static/tabbar/contacts.png",
+				"selectedIconPath": "static/tabbar/contacts-active.png"
+			},
+			{
+				"pagePath": "pages/profile/profile",
+				"text": "我的",
+				"iconPath": "static/tabbar/profile.png",
+				"selectedIconPath": "static/tabbar/profile-active.png"
+			}
+		]
+	},
+	"globalStyle": {
+		"navigationBarTextStyle": "black",
+		"navigationBarTitleText": "uni-app",
+		"navigationBarBackgroundColor": "#F8F8F8",
+		"backgroundColor": "#F8F8F8"
+	},
+	"uniIdRouter": {},
+	"permission": {
+		"scope.userLocation": {
+			"desc": "你的位置信息将用于小程序位置接口的效果展示"
+		}
+	}
+}
