@@ -3,6 +3,7 @@ import { request } from '../utils/request'
 const LOGIN_PATH = '/api/auth/phone-login'
 const SEND_CODE_PATH = '/api/auth/send-verification-code'
 const PROFILE_PATH = '/api/auth/me'
+const REFRESH_TOKEN_PATH = '/api/auth/refresh-token'
 const LOGOUT_PATH = '/api/auth/logout'
 
 function extractToken(responseData) {
@@ -129,6 +130,30 @@ export function getCurrentUserProfile() {
         user: result.user || data.data || null
       }
     })
+}
+
+export function refreshToken(payload) {
+  const employeeId = Number(payload && payload.employee_id)
+
+  if (!employeeId) {
+    return Promise.reject(new Error('缺少 employee_id'))
+  }
+
+  return request({
+    url: REFRESH_TOKEN_PATH,
+    method: 'POST',
+    data: {
+      employee_id: employeeId
+    },
+    withAuth: true
+  }).then((data) => {
+    const result = normalizeAuthResult(data, '')
+    if (!result.token) {
+      throw new Error('刷新 token 响应中缺少 token 字段')
+    }
+
+    return result
+  })
 }
 
 export function logout() {

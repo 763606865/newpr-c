@@ -126,9 +126,6 @@
 		flex: 1;
 		padding: 0 20rpx;
 		margin-left: 20rpx;
-		/* #ifndef APP-NVUE */
-		box-sizing: border-box;
-		/* #endif */
 	}
 
 	.captcha-img-box,

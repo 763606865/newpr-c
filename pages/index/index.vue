@@ -52,7 +52,7 @@
 				</view>
 			</view>
 		</scroll-view>
-		<!-- #ifdef H5 -->
+		<!-- #ifdef H5 || APP-PLUS -->
 		<app-tabbar active="home"></app-tabbar>
 		<!-- #endif -->
 	</view>
@@ -116,6 +116,10 @@
 			}
 		},
 		onShow() {
+			// #ifdef APP-PLUS
+			uni.hideTabBar()
+			// #endif
+
 			if (!getToken()) {
 				uni.reLaunch({
 					url: '/pages/login/login'
@@ -281,9 +285,9 @@
 		gap: 24rpx;
 	}
 
-	/* #ifdef H5 */
+	/* #ifdef H5 || APP-PLUS */
 	.mobile-app {
-		padding-bottom: 190rpx;
+		padding-bottom: calc(190rpx + env(safe-area-inset-bottom));
 	}
 	/* #endif */
 

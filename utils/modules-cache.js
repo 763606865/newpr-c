@@ -2,10 +2,18 @@ const MODULES_CACHE_KEY = 'modules_cache'
 const MODULES_CACHE_TTL = 5 * 60 * 1000
 
 function normalizeCachePayload(payload) {
-  if (!payload || !Array.isArray(payload.companies)) return null
+  if (!payload) return null
+
+  const company = payload.company || (Array.isArray(payload.companies) ? payload.companies[0] : null)
+  const companies = Array.isArray(payload.companies)
+    ? payload.companies
+    : (company ? [company] : [])
+
+  if (!company && !companies.length) return null
 
   return {
-    companies: payload.companies,
+    company: company || null,
+    companies,
     raw: payload.raw || null,
     cachedAt: Number(payload.cachedAt || Date.now())
   }

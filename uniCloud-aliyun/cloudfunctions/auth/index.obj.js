@@ -29,6 +29,21 @@ module.exports = {
 
 		return fallbackMessage
 	},
+	isConfigReady() {
+		if (!BACKEND_BASE_URL) {
+			return false
+		}
+
+		if (BACKEND_BASE_URL.indexOf('your-test-api-host.com') !== -1) {
+			return false
+		}
+
+		if (SERVICE_TOKEN.indexOf('replace-with-your-') !== -1) {
+			return false
+		}
+
+		return true
+	},
 	/**
 	 * 发送短信验证码
 	 */
@@ -45,8 +60,8 @@ module.exports = {
 			return this.buildResponse(422, '手机号格式错误')
 		}
 
-		if (!BACKEND_BASE_URL || BACKEND_BASE_URL.indexOf('your-test-api-host.com') !== -1) {
-			return this.buildResponse(500, '请先配置线上后端地址')
+		if (!this.isConfigReady()) {
+			return this.buildResponse(500, '请先配置当前环境的后端地址和服务令牌')
 		}
 
 		try {

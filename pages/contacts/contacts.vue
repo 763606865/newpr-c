@@ -50,26 +50,26 @@
 						>{{ letter }}</text>
 					</view>
 
-					<view class="company-card" v-for="company in filteredCompanies" :key="company.id">
+					<view class="company-card" v-if="filteredCompany">
 						<view class="company-head">
 							<view>
-								<text class="company-name">{{ company.name }}</text>
-								<text class="company-meta">{{ company.departments.length }} 个部门 · {{ company.employeeCount }} 位成员</text>
+								<text class="company-name">{{ filteredCompany.name }}</text>
+								<text class="company-meta">{{ filteredCompany.departments.length }} 个部门 · {{ filteredCompany.employeeCount }} 位成员</text>
 							</view>
-							<text class="company-badge" v-if="company.name === currentCompanyName">当前企业</text>
+							<text class="company-badge">当前企业</text>
 						</view>
 
 						<template v-if="viewMode === 'tree'">
-							<view class="department-card" v-for="department in company.departments" :key="`${company.id}-${department.id}`">
-							<view class="department-head" @click="toggleDepartment(company.id, department.id)">
+							<view class="department-card" v-for="department in filteredCompany.departments" :key="`${filteredCompany.id}-${department.id}`">
+							<view class="department-head" @click="toggleDepartment(filteredCompany.id, department.id)">
 								<view>
 									<text class="department-name">{{ department.name }}</text>
 									<text class="department-meta">{{ department.employees.length }} 位员工</text>
 								</view>
-								<text class="department-toggle">{{ isDepartmentExpanded(company.id, department.id) ? '收起' : '展开' }}</text>
+								<text class="department-toggle">{{ isDepartmentExpanded(filteredCompany.id, department.id) ? '收起' : '展开' }}</text>
 							</view>
 
-							<view class="employee-list" v-if="isDepartmentExpanded(company.id, department.id)">
+							<view class="employee-list" v-if="isDepartmentExpanded(filteredCompany.id, department.id)">
 								<view class="employee-item" v-for="employee in department.employees" :key="employee.id" @click="openEmployeeDetail(employee)">
 									<view class="employee-avatar">{{ employee.initial }}</view>
 									<view class="employee-body">
@@ -94,12 +94,12 @@
 							<view class="flat-list">
 								<view
 									class="flat-group"
-									v-for="group in company.flatGroups"
-									:key="`${company.id}-${group.letter}`"
-									:id="buildFlatAnchorId(company.id, group.letter)"
+									v-for="group in filteredCompany.flatGroups"
+									:key="`${filteredCompany.id}-${group.letter}`"
+									:id="buildFlatAnchorId(filteredCompany.id, group.letter)"
 								>
 									<view class="flat-group-head">{{ group.letter }}</view>
-									<view class="employee-item" v-for="employee in group.employees" :key="`${company.id}-${employee.id}`" @click="openEmployeeDetail(employee)">
+									<view class="employee-item" v-for="employee in group.employees" :key="`${filteredCompany.id}-${employee.id}`" @click="openEmployeeDetail(employee)">
 										<view class="employee-avatar">{{ employee.initial }}</view>
 										<view class="employee-body">
 											<text class="employee-name">{{ employee.realName }}</text>
@@ -112,14 +112,14 @@
 										</view>
 									</view>
 								</view>
-								<view class="empty-inline" v-if="!company.flatGroups.length">
+								<view class="empty-inline" v-if="!filteredCompany.flatGroups.length">
 									<text class="empty-inline-text">该企业暂无员工</text>
 								</view>
 							</view>
 						</template>
 					</view>
 
-					<view class="empty-card" v-if="!loading && !filteredCompanies.length">
+					<view class="empty-card" v-if="!loading && !filteredCompany">
 						<text class="empty-title">暂无通讯录数据</text>
 						<text class="empty-copy">{{ keyword ? '没有匹配到搜索结果。' : '当前企业下还没有可展示的联系人。' }}</text>
 					</view>
@@ -130,7 +130,7 @@
 				</view>
 			</view>
 		</scroll-view>
-		<!-- #ifdef H5 -->
+		<!-- #ifdef H5 || APP-PLUS -->
 		<app-tabbar active="contacts"></app-tabbar>
 		<!-- #endif -->
 	</view>
@@ -147,7 +147,7 @@
 		},
 		data() {
 			return {
-				companies: [],
+				company: null,
 				employee: null,
 				loading: false,
 				keyword: '',
@@ -170,65 +170,50 @@
 			},
 			communicateCountText() {
 				if (this.loading) return '加载中'
-				const total = this.filteredCompanies.reduce((sum, company) => sum + company.employeeCount, 0)
+				const total = this.filteredCompany ? this.filteredCompany.employeeCount : 0
 				return `${total} 位联系人`
 			},
-			filteredCompanies() {
+			filteredCompany() {
 				const keyword = String(this.keyword || '').trim().toLowerCase()
-				const companies = this.sortedCompanies
-				if (!keyword) return companies
+				const company = this.company
+				if (!company) return null
+				if (!keyword) return company
 
-				return companies
-					.map((company) => {
-						const matchedDepartments = company.departments
-							.map((department) => {
-								const matchedEmployees = department.employees.filter((employee) => {
-									const searchText = [employee.realName, employee.mobile, employee.email, employee.positionName, employee.employeeNo].join(' ').toLowerCase()
-									return searchText.includes(keyword)
-								})
+				const matchedDepartments = company.departments
+					.map((department) => {
+						const matchedEmployees = department.employees.filter((contact) => {
+							const searchText = [contact.realName, contact.mobile, contact.email, contact.positionName, contact.employeeNo].join(' ').toLowerCase()
+							return searchText.includes(keyword)
+						})
 
-								const departmentMatched = String(department.name || '').toLowerCase().includes(keyword)
-								if (!departmentMatched && !matchedEmployees.length) return null
+						const departmentMatched = String(department.name || '').toLowerCase().includes(keyword)
+						if (!departmentMatched && !matchedEmployees.length) return null
 
-								return {
-									...department,
-									employees: departmentMatched ? department.employees : matchedEmployees
-								}
-							})
-							.filter(Boolean)
-
-						const companyMatched = String(company.name || '').toLowerCase().includes(keyword)
-						if (!companyMatched && !matchedDepartments.length) return null
-
-						const departments = companyMatched ? company.departments : matchedDepartments
 						return {
-							...company,
-							departments,
-							employeeCount: departments.reduce((sum, department) => sum + department.employees.length, 0),
-							flatEmployees: this.buildFlatEmployees(departments),
-							flatGroups: this.buildFlatGroups(departments)
+							...department,
+							employees: departmentMatched ? department.employees : matchedEmployees
 						}
 					})
 					.filter(Boolean)
+
+				const companyMatched = String(company.name || '').toLowerCase().includes(keyword)
+				if (!companyMatched && !matchedDepartments.length) return null
+
+				const departments = companyMatched ? company.departments : matchedDepartments
+				return {
+					...company,
+					departments,
+					employeeCount: departments.reduce((sum, department) => sum + department.employees.length, 0),
+					flatEmployees: this.buildFlatEmployees(departments),
+					flatGroups: this.buildFlatGroups(departments)
+				}
 			},
 			flatIndexLetters() {
-				const letters = this.filteredCompanies
-					.flatMap((company) => (company.flatGroups || []).map((group) => group.letter))
+				const letters = (this.filteredCompany && this.filteredCompany.flatGroups ? this.filteredCompany.flatGroups : [])
+					.map((group) => group.letter)
 					.filter(Boolean)
 
 				return Array.from(new Set(letters)).sort((a, b) => this.compareByPinyin(a, b))
-			},
-			sortedCompanies() {
-				const current = []
-				const others = []
-				this.companies.forEach((company) => {
-					if (company.name === this.currentCompanyName) {
-						current.push(company)
-						return
-					}
-					others.push(company)
-				})
-				return [...current, ...others]
 			}
 		},
 		watch: {
@@ -240,6 +225,10 @@
 			}
 		},
 		onShow() {
+			// #ifdef APP-PLUS
+			uni.hideTabBar()
+			// #endif
+
 			if (!getToken()) {
 				uni.reLaunch({
 					url: '/pages/login/login'
@@ -324,52 +313,50 @@
 				return groups.sort((a, b) => this.compareByPinyin(a.letter, b.letter))
 			},
 			jumpToLetter(letter) {
-				const targetCompany = this.filteredCompanies.find((company) => {
-					return (company.flatGroups || []).some((group) => group.letter === letter)
-				})
-				if (!targetCompany) return
+				const company = this.filteredCompany
+				if (!company || !(company.flatGroups || []).some((group) => group.letter === letter)) return
 
 				this.activeLetter = letter
 				this.anchorTarget = ''
 				this.$nextTick(() => {
-					this.anchorTarget = this.buildFlatAnchorId(targetCompany.id, letter)
+					this.anchorTarget = this.buildFlatAnchorId(company.id, letter)
 				})
 			},
 			syncActiveLetter() {
 				if (this.viewMode !== 'flat') return
 				this.activeLetter = this.flatIndexLetters[0] || ''
 			},
-			normalizeCompanies(companies) {
-				return (companies || []).map((company, companyIndex) => {
-					const departments = (company.departments || []).map((department, departmentIndex) => ({
-						id: department.id || departmentIndex,
-						name: department.name || `部门${departmentIndex + 1}`,
-						employees: (department.employees || []).map((employee, employeeIndex) => ({
-							id: employee.id || employeeIndex,
-							employeeNo: employee.employee_no || '',
-							realName: employee.real_name || employee.name || `员工${employeeIndex + 1}`,
-							avatar: employee.avatar || '',
-							mobile: employee.mobile_mask || employee.mobile || '',
-							email: employee.email || '',
-							positionName: (employee.position && employee.position.name) || employee.position_name || '',
-							leaderName: employee.leader_name || employee.supervisor_name || employee.manager_name || '',
-							officePhone: employee.office_phone || employee.telephone || employee.tel || '',
-							hiredAt: employee.hired_at || employee.entry_date || employee.joined_at || '',
-							companyName: company.name || `企业${companyIndex + 1}`,
-							departmentName: department.name || `部门${departmentIndex + 1}`,
-							initial: this.buildContactInitial(employee)
-						}))
-					}))
+			normalizeCompany(company) {
+				if (!company) return null
 
-					return {
-						id: company.id || companyIndex,
-						name: company.name || `企业${companyIndex + 1}`,
-						departments,
-						employeeCount: departments.reduce((sum, department) => sum + department.employees.length, 0),
-						flatEmployees: this.buildFlatEmployees(departments),
-						flatGroups: this.buildFlatGroups(departments)
-					}
-				})
+				const departments = (company.departments || []).map((department, departmentIndex) => ({
+					id: department.id || departmentIndex,
+					name: department.name || `部门${departmentIndex + 1}`,
+					employees: (department.employees || []).map((employee, employeeIndex) => ({
+						id: employee.id || employeeIndex,
+						employeeNo: employee.employee_no || '',
+						realName: employee.real_name || employee.name || `员工${employeeIndex + 1}`,
+						avatar: employee.avatar || '',
+						mobile: employee.mobile_mask || employee.mobile || '',
+						email: employee.email || '',
+						positionName: (employee.position && employee.position.name) || employee.position_name || '',
+						leaderName: employee.leader_name || employee.supervisor_name || employee.manager_name || '',
+						officePhone: employee.office_phone || employee.telephone || employee.tel || '',
+						hiredAt: employee.hired_at || employee.entry_date || employee.joined_at || '',
+						companyName: company.name || this.currentCompanyName || '当前企业',
+						departmentName: department.name || `部门${departmentIndex + 1}`,
+						initial: this.buildContactInitial(employee)
+					}))
+				}))
+
+				return {
+					id: company.id || 0,
+					name: company.name || this.currentCompanyName || '当前企业',
+					departments,
+					employeeCount: departments.reduce((sum, department) => sum + department.employees.length, 0),
+					flatEmployees: this.buildFlatEmployees(departments),
+					flatGroups: this.buildFlatGroups(departments)
+				}
 			},
 			isDepartmentExpanded(companyId, departmentId) {
 				return this.expandedKeys.includes(this.buildDepartmentKey(companyId, departmentId))
@@ -421,17 +408,16 @@
 			async fetchCommunicates() {
 				try {
 					this.loading = true
-					const { companies } = await getCommunicates()
-					this.companies = this.normalizeCompanies(companies)
-					this.expandedKeys = this.companies.flatMap((company) => {
-						if (company.name !== this.currentCompanyName) return []
-						return company.departments
+					const { company } = await getCommunicates()
+					this.company = this.normalizeCompany(company)
+					this.expandedKeys = this.company
+						? this.company.departments
 							.filter((department) => department.employees.length > 0)
-							.map((department) => this.buildDepartmentKey(company.id, department.id))
-					})
+							.map((department) => this.buildDepartmentKey(this.company.id, department.id))
+						: []
 					this.syncActiveLetter()
 				} catch (error) {
-					this.companies = []
+					this.company = null
 					this.anchorTarget = ''
 					this.activeLetter = ''
 					uni.showToast({
@@ -458,8 +444,8 @@
 	.ambient-right { width: 420rpx; height: 420rpx; top: 180rpx; right: -160rpx; background: rgba(105, 164, 255, 0.18); }
 	.page-scroll { height: 100vh; }
 	.mobile-app { position: relative; z-index: 1; padding: 32rpx 24rpx 64rpx; display: flex; flex-direction: column; gap: 24rpx; }
-	/* #ifdef H5 */
-	.mobile-app { padding-bottom: 190rpx; }
+	/* #ifdef H5 || APP-PLUS */
+	.mobile-app { padding-bottom: calc(190rpx + env(safe-area-inset-bottom)); }
 	/* #endif */
 	.hero-card { position: relative; overflow: hidden; padding: 36rpx; border-radius: 36rpx; background: linear-gradient(145deg, #183153 0%, #2f5f97 52%, #ffb86c 140%); box-shadow: 0 24rpx 60rpx rgba(35, 56, 103, 0.2); }
 	.hero-orbit { position: absolute; border-radius: 50%; border: 2rpx solid rgba(255,255,255,0.14); pointer-events: none; }

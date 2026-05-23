@@ -22,7 +22,7 @@
 							<text class="employee-title">当前企业身份</text>
 							<text class="employee-subtitle">可按企业切换当前 employee</text>
 						</view>
-						<button class="switch-button" size="mini" @click="handleSwitchEmployee">切换企业</button>
+						<button class="switch-button" size="mini" :disabled="switchingEmployee" @click="handleSwitchEmployee">切换企业</button>
 					</view>
 					<view class="employee-grid">
 						<view class="employee-cell">
@@ -54,16 +54,16 @@
 				<button class="logout-button" type="warn" @click="handleLogout">退出登录</button>
 			</view>
 		</scroll-view>
-		<!-- #ifdef H5 -->
+		<!-- #ifdef H5 || APP-PLUS -->
 		<app-tabbar active="profile"></app-tabbar>
 		<!-- #endif -->
 	</view>
 </template>
 
-<script>
-	import AppTabbar from '../../components/app-tabbar.vue'
-	import { logout } from '../../api/auth'
-	import { clearAuth, getEmployee, getToken, getUser, getUsername, setEmployee, setUser } from '../../utils/auth'
+	<script>
+		import AppTabbar from '../../components/app-tabbar.vue'
+		import { getCurrentUserProfile, logout, refreshToken } from '../../api/auth'
+		import { clearAuth, getEmployee, getToken, getUser, getUsername, setEmployee, setToken, setUser } from '../../utils/auth'
 
 	export default {
 		components: {
@@ -73,7 +73,8 @@
 			return {
 				user: null,
 				employee: null,
-				username: ''
+				username: '',
+				switchingEmployee: false
 			}
 		},
 		computed: {
@@ -120,6 +121,10 @@
 			}
 		},
 		onShow() {
+			// #ifdef APP-PLUS
+			uni.hideTabBar()
+			// #endif
+
 			if (!getToken()) {
 				uni.reLaunch({
 					url: '/pages/login/login'
@@ -144,24 +149,34 @@
 				const matched = this.employees.find((item) => item && (item.is_current || item.current || item.selected))
 				return matched || this.employees[0] || null
 			},
-			updateSelectedEmployee(nextEmployee) {
-				const nextId = nextEmployee && (nextEmployee.id || nextEmployee.uuid || nextEmployee.employee_id)
-				const nextEmployees = this.employees.map((item, index) => {
-					const currentId = item && (item.id || item.uuid || item.employee_id)
-					const isSelected = nextId ? currentId === nextId : index === 0
-					return {
-						...item,
-						is_current: isSelected,
-						current: isSelected,
-						selected: isSelected
-					}
-				})
+			async applyCurrentProfile() {
+				const result = await getCurrentUserProfile()
+				if (result.token) {
+					setToken(result.token, result.tokenType)
+				}
 
-				const nextUser = this.user ? { ...this.user, employees: nextEmployees } : null
+				const nextUser = result.user || getUser() || null
+				const nextEmployee = this.buildCurrentEmployee(result.employee)
 				this.user = nextUser
-				this.employee = nextEmployee || null
+				this.employee = nextEmployee
+				this.username = (nextUser && (nextUser.name || nextUser.nickname || nextUser.phone || nextUser.email)) || getUsername()
 				setUser(nextUser)
-				setEmployee(nextEmployee || null)
+				setEmployee(nextEmployee)
+			},
+			async switchEmployee(nextEmployee) {
+				const employeeId = Number(nextEmployee && (nextEmployee.id || nextEmployee.employee_id))
+				if (!employeeId) {
+					throw new Error('当前员工身份缺少 employee_id')
+				}
+
+				const currentId = Number(this.employee && (this.employee.id || this.employee.employee_id))
+				if (currentId && currentId === employeeId) {
+					return
+				}
+
+				const refreshed = await refreshToken({ employee_id: employeeId })
+				setToken(refreshed.token, refreshed.tokenType)
+				await this.applyCurrentProfile()
 			},
 			handleSwitchEmployee() {
 				if (!this.employees.length) {
@@ -174,18 +189,30 @@
 
 				uni.showActionSheet({
 					itemList: this.employees.map((item, index) => this.getEmployeeOptionLabel(item, index)),
-					success: ({ tapIndex }) => {
+					success: async ({ tapIndex }) => {
 						const nextEmployee = this.employees[tapIndex]
-						this.updateSelectedEmployee(nextEmployee)
-						uni.showToast({
-							title: '企业身份已切换',
-							icon: 'success'
-						})
-						setTimeout(() => {
-							uni.switchTab({
-								url: '/pages/index/index'
+						if (!nextEmployee || this.switchingEmployee) return
+
+						try {
+							this.switchingEmployee = true
+							await this.switchEmployee(nextEmployee)
+							uni.showToast({
+								title: '企业身份已切换',
+								icon: 'success'
 							})
-						}, 300)
+							setTimeout(() => {
+								uni.switchTab({
+									url: '/pages/index/index'
+								})
+							}, 300)
+						} catch (error) {
+							uni.showToast({
+								title: error.message || '企业切换失败',
+								icon: 'none'
+							})
+						} finally {
+							this.switchingEmployee = false
+						}
 					}
 				})
 			},
@@ -218,8 +245,8 @@
 	.ambient-right { width: 420rpx; height: 420rpx; top: 180rpx; right: -160rpx; background: rgba(105, 164, 255, 0.18); }
 	.page-scroll { height: 100vh; }
 	.mobile-app { position: relative; z-index: 1; padding: 32rpx 24rpx 64rpx; display: flex; flex-direction: column; gap: 24rpx; }
-	/* #ifdef H5 */
-	.mobile-app { padding-bottom: 190rpx; }
+	/* #ifdef H5 || APP-PLUS */
+	.mobile-app { padding-bottom: calc(190rpx + env(safe-area-inset-bottom)); }
 	/* #endif */
 	.profile-card, .profile-list { border-radius: 28rpx; background: rgba(255, 255, 255, 0.9); box-shadow: 0 18rpx 44rpx rgba(37, 58, 97, 0.08); }
 	.profile-card { position: relative; overflow: hidden; padding: 36rpx 28rpx; display: flex; flex-direction: column; align-items: center; gap: 14rpx; background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%); border: 2rpx solid rgba(235, 240, 249, 0.9); }

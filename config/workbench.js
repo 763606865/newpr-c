@@ -165,6 +165,9 @@ function buildWorkbenchItem(rawItem, index) {
   const meta = WORKBENCH_META_MAP[matchedKey]
 
   const rawData = rawItem && typeof rawItem === 'object' ? rawItem : {}
+  const explicitPagePath = /^\/pages\//.test(String(rawData.pagePath || ''))
+    ? rawData.pagePath
+    : ''
   if (!meta) {
     const fallbackName = rawData.name || rawData.menu_name || rawData.title || ''
     if (!fallbackName) return null
@@ -173,7 +176,7 @@ function buildWorkbenchItem(rawItem, index) {
       key: rawData.key || rawData.code || rawData.menu_code || `custom-${index}`,
       name: fallbackName,
       description: rawData.description || rawData.desc || rawData.summary || '当前应用已分配，等待接入专属页面。',
-      pagePath: rawData.pagePath || rawData.path || rawData.route || '',
+      pagePath: explicitPagePath || rawData.path || rawData.route || '',
       iconPath: resolveWorkbenchIconPath(rawData, null),
       raw: rawItem,
       visible: isVisibleWorkbench(rawItem),
@@ -188,7 +191,7 @@ function buildWorkbenchItem(rawItem, index) {
     sort: getOrderValue(rawItem, index),
     name: rawData.name || rawData.menu_name || rawData.title || meta.name,
     description: rawData.description || rawData.desc || rawData.summary || meta.description,
-    pagePath: rawData.pagePath || rawData.path || rawData.route || meta.pagePath,
+    pagePath: explicitPagePath || meta.pagePath,
     iconPath: resolveWorkbenchIconPath(rawData, meta)
   }
 }
@@ -240,6 +243,10 @@ function getCurrentCompanyName(employee) {
 }
 
 function matchCompany(companies, employee) {
+  if (companies && !Array.isArray(companies) && typeof companies === 'object') {
+    return companies
+  }
+
   const companyList = ensureArray(companies)
   const companyId = getCurrentCompanyId(employee)
   const companyName = getCurrentCompanyName(employee)

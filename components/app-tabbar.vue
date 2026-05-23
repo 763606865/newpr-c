@@ -9,7 +9,7 @@
 				:class="{ active: active === item.key }"
 				@click="switchTab(item)"
 			>
-				<view class="tab-icon" :class="item.icon"></view>
+				<image class="tab-icon" :src="active === item.key ? item.activeIcon : item.icon" mode="aspectFit"></image>
 				<text class="tab-label">{{ item.label }}</text>
 			</view>
 		</view>
@@ -27,9 +27,9 @@
 		data() {
 			return {
 				items: [
-					{ key: 'home', label: '首页', icon: 'icon-home', url: '/pages/index/index' },
-					{ key: 'contacts', label: '通讯录', icon: 'icon-contacts', url: '/pages/contacts/contacts' },
-					{ key: 'profile', label: '我的', icon: 'icon-profile', url: '/pages/profile/profile' }
+					{ key: 'home', label: '首页', icon: '/static/tabbar/home.png', activeIcon: '/static/tabbar/home-active.png', url: '/pages/index/index' },
+					{ key: 'contacts', label: '通讯录', icon: '/static/tabbar/contacts.png', activeIcon: '/static/tabbar/contacts-active.png', url: '/pages/contacts/contacts' },
+					{ key: 'profile', label: '我的', icon: '/static/tabbar/profile.png', activeIcon: '/static/tabbar/profile-active.png', url: '/pages/profile/profile' }
 				]
 			}
 		},
@@ -47,9 +47,10 @@
 <style>
 	.tabbar-wrap {
 		position: fixed;
-		left: 24rpx;
-		right: 24rpx;
-		bottom: 24rpx;
+		left: 20rpx;
+		right: 20rpx;
+		bottom: 34rpx;
+		padding-bottom: calc(env(safe-area-inset-bottom) + 8rpx);
 		z-index: 20;
 	}
 
@@ -66,14 +67,14 @@
 	}
 
 	.tabbar {
-		height: 118rpx;
-		padding: 12rpx;
+		min-height: 132rpx;
+		padding: 14rpx;
 		display: flex;
 		align-items: stretch;
-		border-radius: 34rpx;
+		border-radius: 38rpx;
 		background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(247, 250, 255, 0.94) 100%);
 		border: 2rpx solid rgba(237, 243, 255, 0.95);
-		box-shadow: 0 26rpx 56rpx rgba(27, 47, 88, 0.16);
+		box-shadow: 0 30rpx 64rpx rgba(27, 47, 88, 0.18);
 		backdrop-filter: blur(10rpx);
 	}
 
@@ -83,18 +84,19 @@
 		flex-direction: column;
 		justify-content: center;
 		align-items: center;
-		gap: 8rpx;
-		border-radius: 24rpx;
+		gap: 10rpx;
+		padding: 10rpx 0;
+		border-radius: 28rpx;
 		transition: transform 0.18s ease, background 0.18s ease;
 	}
 
 	.tab-item.active {
 		background: linear-gradient(180deg, #edf5ff 0%, #fff7ee 100%);
-		transform: translateY(-4rpx);
+		transform: translateY(-6rpx);
 	}
 
 	.tab-label {
-		font-size: 22rpx;
+		font-size: 24rpx;
 		color: #7e8ba3;
 	}
 
@@ -105,94 +107,13 @@
 	}
 
 	.tab-icon {
-		position: relative;
-		width: 42rpx;
-		height: 42rpx;
+		width: 48rpx;
+		height: 48rpx;
 		transform: scale(0.96);
 		transition: transform 0.18s ease;
 	}
 
 	.tab-item.active .tab-icon {
 		transform: scale(1.04);
-	}
-
-	.icon-home::before,
-	.icon-home::after,
-	.icon-contacts::before,
-	.icon-contacts::after,
-	.icon-profile::before,
-	.icon-profile::after {
-		content: '';
-		position: absolute;
-		box-sizing: border-box;
-	}
-
-	.icon-home::before {
-		left: 9rpx;
-		top: 14rpx;
-		width: 24rpx;
-		height: 18rpx;
-		border: 4rpx solid #6f7d98;
-		border-top: none;
-		border-radius: 0 0 8rpx 8rpx;
-	}
-
-	.icon-home::after {
-		left: 7rpx;
-		top: 6rpx;
-		width: 28rpx;
-		height: 28rpx;
-		border-left: 4rpx solid #6f7d98;
-		border-top: 4rpx solid #6f7d98;
-		transform: rotate(45deg);
-		border-radius: 6rpx 0 0 0;
-	}
-
-	.icon-contacts::before {
-		left: 4rpx;
-		top: 8rpx;
-		width: 14rpx;
-		height: 14rpx;
-		border: 4rpx solid #6f7d98;
-		border-radius: 50%;
-	}
-
-	.icon-contacts::after {
-		right: 2rpx;
-		top: 10rpx;
-		width: 18rpx;
-		height: 24rpx;
-		border: 4rpx solid #6f7d98;
-		border-radius: 16rpx 16rpx 12rpx 12rpx;
-		border-top-width: 8rpx;
-	}
-
-	.icon-profile::before {
-		left: 11rpx;
-		top: 6rpx;
-		width: 20rpx;
-		height: 20rpx;
-		border: 4rpx solid #6f7d98;
-		border-radius: 50%;
-	}
-
-	.icon-profile::after {
-		left: 5rpx;
-		bottom: 2rpx;
-		width: 32rpx;
-		height: 18rpx;
-		border: 4rpx solid #6f7d98;
-		border-top-left-radius: 18rpx;
-		border-top-right-radius: 18rpx;
-		border-bottom: none;
-	}
-
-	.tab-item.active .icon-home::before,
-	.tab-item.active .icon-home::after,
-	.tab-item.active .icon-contacts::before,
-	.tab-item.active .icon-contacts::after,
-	.tab-item.active .icon-profile::before,
-	.tab-item.active .icon-profile::after {
-		border-color: #1f4f8f;
 	}
 </style>
